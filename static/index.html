@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Math Tug War</title>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f0f8ff;
+        }
+
+        #game {
+            display: none;
+        }
+
+        #rope-container {
+            width: 600px;
+            height: 30px;
+            background: #ddd;
+            margin: 20px auto;
+            position: relative;
+            border-radius: 20px;
+        }
+
+        #rope-marker {
+            width: 30px;
+            height: 30px;
+            background: red;
+            position: absolute;
+            left: 285px;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+
+        button {
+            padding: 8px 15px;
+            margin: 5px;
+            font-size: 16px;
+        }
+
+        input {
+            padding: 8px;
+            font-size: 16px;
+        }
+
+        #scores {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        #winner {
+            font-size: 24px;
+            color: green;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🎮 Math Tug War</h1>
+
+<div id="join">
+    <input id="room" placeholder="Enter Room ID">
+    <button onclick="joinGame()">Join Game</button>
+</div>
+
+<div id="game">
+    <h2 id="question"></h2>
+
+    <input id="answer" placeholder="Your Answer">
+    <button onclick="sendAnswer()">Submit</button>
+
+    <div id="rope-container">
+        <div id="rope-marker"></div>
+    </div>
+
+    <div id="scores"></div>
+    <div id="winner"></div>
+</div>
+
+<script>
+let socket;
+let playerId;
+
+function joinGame() {
+    const room = document.getElementById("room").value;
+
+    socket = new WebSocket(`ws://localhost:8000/ws/${room}`);
+
+    socket.onopen = () => {
+        document.getElementById("join").style.display = "none";
+        document.getElementById("game").style.display = "block";
+    };
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        document.getElementById("question").innerText = data.question;
+
+        if (data.player_id) {
+            playerId = data.player_id;
+        }
+
+        updateRope(data.rope);
+        updateScores(data.scores);
+
+        if (data.winner) {
+            document.getElementById("winner").innerText =
+                "🏆 " + data.winner + " Wins!";
+        }
+    };
+}
+
+function sendAnswer() {
+    const answer = document.getElementById("answer").value;
+    socket.send(JSON.stringify({answer: answer}));
+    document.getElementById("answer").value = "";
+}
+
+function updateRope(position) {
+    const marker = document.getElementById("rope-marker");
+    const base = 285;
+    marker.style.left = (base + position * 5) + "px";
+}
+
+function updateScores(scores) {
+    document.getElementById("scores").innerText =
+        "Player 1: " + (scores["1"] || 0) +
+        " | Player 2: " + (scores["2"] || 0);
+}
+</script>
+
+</body>
+</html>
